@@ -1,122 +1,102 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+
+import { useEffect, useState } from "react";
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/dashboards/AdminDashboard";
+import AgentDashboard from "./pages/dashboards/AgentDashboard";
+import CustomerDashboard from "./pages/dashboards/CustomerDashboard";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [user, setUser] = useState(null);
+  const [checkingLogin, setCheckingLogin] = useState(true);
 
+  // Restore login after browser refresh
+  useEffect(() => {
+    const savedToken = localStorage.getItem("supportdesk_token");
+    const savedUser = localStorage.getItem("supportdesk_user");
+
+    if (savedToken && savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        localStorage.removeItem("supportdesk_token");
+        localStorage.removeItem("supportdesk_user");
+      }
+    }
+
+    setCheckingLogin(false);
+  }, []);
+
+  // Logout function
+  const handleLogout = () => {
+    localStorage.removeItem("supportdesk_token");
+    localStorage.removeItem("supportdesk_user");
+    setUser(null);
+  };
+
+  // Loading
+  if (checkingLogin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F4F8F5]">
+        <p className="font-semibold text-[#123B5D]">
+          Loading SupportDesk...
+        </p>
+      </div>
+    );
+  }
+
+  // Login
+  if (!user) {
+    return <Login onLogin={setUser} />;
+  }
+
+  // Admin Dashboard
+  if (user.role === "admin") {
+    return (
+      <AdminDashboard
+        user={user}
+        onLogout={handleLogout}
+      />
+    );
+  }
+  // Agent Dashboard
+  if (user.role === "agent") {
+    return (
+      <AgentDashboard
+        user={user}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // Customer Dashboard
+  if (user.role === "customer") {
+    return (
+      <CustomerDashboard
+        user={user}
+        onLogout={handleLogout}
+      />
+    );
+  }
+  // Other roles
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#F4F8F5] p-5">
+      <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <h1 className="text-2xl font-bold text-[#123B5D]">
+          Welcome, {user.name}
+        </h1>
+        <p className="mt-2 text-slate-500">
+          Your {user.role} dashboard is coming soon.
+        </p>
+
         <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={handleLogout}
+          className="mt-5 rounded-xl bg-red-500 px-5 py-3 text-sm font-semibold text-white"
         >
-          Count is {count}
+          Logout
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
