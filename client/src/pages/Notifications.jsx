@@ -45,7 +45,7 @@ const notificationConfig = {
     },
 };
 
-function Notifications() {
+function Notifications({ onUnreadCountChange }) {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -69,10 +69,15 @@ function Notifications() {
                 },
             });
 
+            const count = response.data.unreadCount || 0;
+
             setNotifications(response.data.notifications || []);
             setTotal(response.data.total || 0);
-            setUnreadCount(response.data.unreadCount || 0);
+            setUnreadCount(count);
             setTotalPages(response.data.totalPages || 1);
+
+            // Update Sidebar unread badge
+            onUnreadCountChange?.(count);
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -102,7 +107,14 @@ function Notifications() {
                 )
             );
 
-            setUnreadCount((prev) => Math.max(0, prev - 1));
+            setUnreadCount((prev) => {
+                const nextCount = Math.max(0, prev - 1);
+
+                // Update Sidebar immediately
+                onUnreadCountChange?.(nextCount);
+
+                return nextCount;
+            });
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -131,6 +143,9 @@ function Notifications() {
             );
 
             setUnreadCount(0);
+
+            // Remove Sidebar badge immediately
+            onUnreadCountChange?.(0);
         } catch (err) {
             setError(
                 err.response?.data?.message ||

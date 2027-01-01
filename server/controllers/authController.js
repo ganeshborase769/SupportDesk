@@ -76,9 +76,9 @@ export const registerUser = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
-      password: hashedPassword
+      password: hashedPassword,
+      role: "customer"
     });
-
     // Generate token
     const token = generateToken(user._id);
 
@@ -188,4 +188,108 @@ export const getMe = async (req, res) => {
     success: true,
     user: req.user
   });
+};
+
+ 
+// Update Logged-in User Profile
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, email } = req.body;
+
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof email !== "string" ||
+      !email.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Name and email are required"
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email"
+      });
+    }
+
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: req.user._id }
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered"
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        name: name.trim(),
+        email: normalizedEmail
+      },
+      { new: true, runValidators: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user
+    });
+  } catch (error) {
+    console.error("Update Profile Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update profile"
+    });
+  }
+};
+
+
+// Update Notification Preferences
+export const updateNotificationPreferences = async (req, res) => {
+  try {
+    const { emailNotifications, inAppNotifications } = req.body;
+
+    if (
+      typeof emailNotifications !== "boolean" ||
+      typeof inAppNotifications !== "boolean"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid notification preferences are required"
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        notificationPreferences: {
+          emailNotifications,
+          inAppNotifications
+        }
+      },
+      { new: true, runValidators: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Notification preferences updated successfully",
+      user
+    });
+  } catch (error) {
+    console.error("Update Preferences Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update notification preferences"
+    });
+  }
 };
